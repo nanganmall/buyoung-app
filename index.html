@@ -2,37 +2,44 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <title>㈜부영물산 통합 업무</title>
-<meta name="description" content="휴대폰에 앱으로 설치해 결재와 알림을 받아 보세요">
+<meta name="description" content="㈜부영물산 등록 임직원 전용입니다. 직원 확인 뒤 설치할 수 있습니다">
 <meta property="og:type" content="website">
 <meta property="og:title" content="㈜부영물산 통합 업무">
-<meta property="og:description" content="휴대폰에 앱으로 설치해 결재와 알림을 받아 보세요">
+<meta property="og:description" content="㈜부영물산 등록 임직원 전용입니다. 직원 확인 뒤 설치할 수 있습니다">
 <meta property="og:url" content="https://nanganmall.github.io/buyoung-app/">
 <meta property="og:image" content="https://nanganmall.github.io/buyoung-app/og-v2.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#0068B7">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="부영물산">
+<link rel="preconnect" href="https://script.google.com">
 <script src="config.js"></script>
 <script>
   // 포털 주소 — 바뀌면 여기 한 줄만 고치면 됩니다
   var PORTAL = 'https://script.google.com/a/macros/bycnt.com/s/AKfycbzBM3ubXBzobv2lrLV7R9nRB9zs4PGS9Atlorb1xUQg4Qxcvh5-O63BHHxD27QBkjPgaw/exec';
-  var APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1/.test(location.search);
-  var GO = (/[?&]go=([a-z.]{3,30})(?:&|$)/.exec(location.search) || [])[1] || '';
+  var ua = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, APP = ALONE || /[?&]app=1/.test(location.search);
+  var GO = (/[?&]go=([a-z.]{3,30})(?:&|$)/.exec(location.search) || [])[1] || '', GID = (/[?&]id=([\w%.\-]{3,300})(?:&|$)/.exec(location.search) || [])[1] || '';
   var PUSH_OK = !!(window.BY_PUSH && BY_PUSH.firebase && BY_PUSH.vapidKey) && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
   var DAY = 864e5, LEFT = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function goPortal(tok) { if (LEFT) return; LEFT = true; var q = []; if (tok) q.push('fcm=' + encodeURIComponent(tok)); if (GO) q.push('go=' + GO); location.replace(PORTAL + (q.length ? '?' + q.join('&') : '')); }
+  function url(tok) { var q = []; if (tok) q.push('fcm=' + encodeURIComponent(tok)); if (GO) q.push('go=' + GO + (GID ? '&id=' + GID : '')); return PORTAL + (q.length ? '?' + q.join('&') : ''); }
+  function goPortal(tok) { if (LEFT) return; LEFT = true; location.replace(url(tok)); }
+  // 설치 정보는 처음부터 넣어 두지 않음 → 등록된 직원으로 확인된 뒤에만 넣어 설치가 열림
+  function canInstall() {
+    if (document.querySelector('link[rel=manifest]')) return;
+    var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+    [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', '부영물산']].forEach(function (a) { var m = document.createElement('meta'); m.name = a[0]; m.content = a[1]; document.head.appendChild(m); });
+  }
+  if (ALONE) canInstall();
   var PERM = PUSH_OK ? Notification.permission : 'denied', TOK = ls('by.tok'), TOKNEW = Date.now() - (+ls('by.tokAt') || 0) < 3 * DAY;
   var ASK = APP && PERM === 'default' && Date.now() - (+ls('by.askAt') || 0) > 7 * DAY, REG = APP && PERM === 'granted' && !(TOK && TOKNEW);
-  // 설치한 앱으로 열면 바로 포털로. 처음 한 번 알림을 묻거나, 3일마다 기기 번호를 확인할 때만 잠깐 머묾
-  if (APP && !ASK && !REG) goPortal(PERM === 'granted' ? TOK : '');
+  // 안드로이드: 포털을 이 앱 '안'에 띄움(주소창 없음). 아이폰은 애플이 앱 안의 구글 로그인을 막아 예전처럼 포털로 넘어감. 앱 안 로그인이 계속 안 되는 폰도 넘어감
+  var EMB = APP && !IOS && !(+ls('by.fail') >= 2);
+  if (APP && !EMB && !ASK && !REG) goPortal(PERM === 'granted' ? TOK : '');
 </script>
 <style>
   :root{--brand:#0068B7;--brand-dark:#00508F;--tint:#E5F0FA;--page:#F4F5F7;--ink:#171C24;--ink2:#4A5361;--muted:#646B78;--line:rgba(23,28,36,.10)}
@@ -54,26 +61,62 @@
   .note{font-size:13px;color:var(--muted);margin:10px 0 0}
   .wait{text-align:center;padding-top:40vh;color:var(--muted)}
   [hidden]{display:none!important}
+  #host{position:fixed;inset:0;background:#fff}
+  #host iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}
+  #host.on iframe{opacity:1}
+  #host.on .sk{display:none}
+  .sk{position:absolute;inset:0;overflow:hidden;background:var(--page)}
+  .sk-top{background:#fff;height:93px;padding:8px 14px 0;box-sizing:border-box}
+  .sk-top img{height:32px;width:auto;display:block}
+  .sk-nav{display:flex;gap:22px;margin-top:20px}.sk-nav i{width:52px;height:14px;border-radius:7px;background:#E9ECF0}.sk-nav i:first-child{background:#CFE3F5}
+  .sk-hero{background:linear-gradient(160deg,#00508F,#004A86);color:#fff;padding:24px 18px 28px;height:318px;box-sizing:border-box}
+  .sk-hero b{display:block;font-size:28px;line-height:40px;font-weight:700}.sk-hero span{font-size:15px;opacity:.75}
+  .sk-box{height:108px;border-radius:14px;background:rgba(255,255,255,.12);margin-top:22px}
+  .sk-card{height:170px;border-radius:14px;background:#fff;margin:24px 18px 0}
+  .bar{position:absolute;left:0;top:93px;height:3px;width:40%;background:#7FB6E3;animation:bar 1.1s ease-in-out infinite}
+  @keyframes bar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  @media (prefers-reduced-motion:reduce){.bar{animation:none;width:100%}}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 30px rgba(23,28,36,.22);padding:22px 20px calc(20px + env(safe-area-inset-bottom));z-index:5}
+  .sheet h2{font-size:18px;line-height:26px;margin:0 0 6px}.sheet p{margin:0 0 16px;font-size:14px;color:var(--ink2)}
+  .st{display:flex;align-items:center;gap:10px;color:var(--ink2);margin:0}
+  .st i{flex:none;width:18px;height:18px;border:3px solid #D6E6F4;border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<p class="wait" id="wait" hidden>포털을 여는 중…</p>
-<div class="wrap" id="ask" hidden>
-  <div class="hero"><img src="logo.png" alt="BUYOUNG 부영물산"><div><h1>알림 받기</h1><p class="sub">㈜부영물산 통합 업무</p></div></div>
-  <div class="card"><h2>결재와 공지를 알림으로 받을까요?</h2>
-    <ul><li>내 결재 차례가 왔을 때</li><li>내가 올린 결재가 끝나거나 반려됐을 때</li><li>지급 승인을 요청받거나 승인됐을 때</li><li>새 공지가 올라왔을 때</li></ul>
-    <p class="note">휴대폰에서 알림을 허용할지 물으면 [허용]을 눌러 주세요.</p></div>
-  <button class="btn" id="askYes">알림 받기</button>
-  <button class="btn line" id="askNo">나중에</button>
+<div id="host" hidden>
+  <div class="sk" aria-label="포털을 여는 중"><div class="sk-top"><img src="logo.png" alt="BUYOUNG 부영물산"><div class="sk-nav"><i></i><i></i><i></i><i></i></div></div><div class="bar"></div>
+    <div class="sk-hero"><b id="skDay"></b><span>여는 중입니다</span><div class="sk-box"></div></div><div class="sk-card"></div></div>
 </div>
-<div class="wrap" id="page">
-  <div class="hero"><img src="logo.png" alt="BUYOUNG 부영물산"><div><h1>㈜부영물산 통합 업무</h1><p class="sub">전자결재 · 업무일지 · 현장관리</p></div></div>
-  <div class="card" id="cardAndroid">
+<div class="sheet" id="ask" role="dialog" aria-labelledby="askT" hidden>
+  <h2 id="askT">결재와 공지를 알림으로 받을까요?</h2>
+  <p>내 결재 차례, 결재 완료·반려, 지급 승인, 새 공지를 알려 드립니다. 휴대폰이 물으면 [허용]을 눌러 주세요.</p>
+  <button class="btn" id="askYes">알림 받기</button><button class="btn line" id="askNo">나중에</button>
+</div>
+<div class="sheet" id="login" role="dialog" aria-labelledby="loginT" hidden>
+  <h2 id="loginT">회사 계정 로그인이 필요합니다</h2>
+  <p>회사 구글 계정(숫자5자리@bycnt.com)으로 로그인해 주세요. 로그인한 뒤 앱을 닫았다가 다시 열면 됩니다.</p>
+  <button class="btn" id="goLogin">로그인하기</button><button class="btn line" id="retry">다시 열기</button>
+</div>
+<p class="wait" id="wait" hidden>포털을 여는 중…</p>
+<script>if (EMB) { document.getElementById('host').hidden = false; (function (d) { document.getElementById('skDay').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'.charAt(d.getDay()) + '요일'; })(new Date()); }</script>
+<div class="wrap" id="page" hidden>
+  <div class="hero"><img src="logo.png" alt="BUYOUNG 부영물산"><div><h1>㈜부영물산 통합 업무</h1><p class="sub">등록된 임직원 전용</p></div></div>
+  <div class="card" id="cardChk">
+    <h2>직원 확인</h2>
+    <p class="st" id="chkWait"><i></i><span>등록된 직원인지 확인하는 중입니다</span></p>
+    <div id="chkAsk" hidden>
+      <p class="st" style="margin-bottom:16px">조직도에 등록된 재직 직원만 설치할 수 있습니다. 회사 구글 계정(숫자5자리@bycnt.com)으로 로그인하면 설치 화면이 열립니다.</p>
+      <button class="btn" id="chkGo">회사 계정으로 확인하기</button>
+      <p class="note" id="iosIn" hidden>카카오톡 안에서는 로그인이 되지 않습니다. 메뉴에서 <b>Safari로 열기</b>를 먼저 눌러 주세요.</p>
+    </div>
+    <p id="chkNo" style="margin:0" hidden>등록된 재직 직원이 아니어서 설치할 수 없습니다. 회사 계정으로 로그인했는지 확인하고, 필요하면 관리자에게 문의해 주세요.</p>
+  </div>
+  <div class="card" id="cardAndroid" hidden>
     <h2>휴대폰에 앱으로 설치</h2>
     <button class="btn" id="install" hidden>앱 설치하기</button>
     <ol id="andGuide">
-      <li><b>크롬</b>으로 이 페이지를 엽니다.</li>
-      <li>오른쪽 위 <b>점 세 개</b> 메뉴에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.</li>
+      <li>오른쪽 위 <b>점 세 개</b> 메뉴를 누릅니다.</li>
+      <li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.</li>
       <li>홈 화면에 생긴 <b>부영물산</b> 아이콘으로 엽니다.</li>
     </ol>
     <p class="note" id="done" hidden>설치했습니다. 홈 화면의 <b>부영물산</b> 아이콘으로 여세요.</p>
@@ -81,50 +124,99 @@
   <div class="card" id="cardIos" hidden>
     <h2>아이폰에 앱으로 설치</h2>
     <ol>
-      <li><b>Safari</b>로 이 페이지를 엽니다. 카카오톡 안에서 열렸다면 메뉴에서 <b>Safari로 열기</b>를 누르세요.</li>
-      <li><b>공유</b> 버튼(네모에서 화살표가 위로 나온 모양)을 누릅니다.</li>
+      <li>Safari 아래쪽 <b>공유</b> 버튼(네모에서 화살표가 위로 나온 모양)을 누릅니다.</li>
       <li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li>
       <li>홈 화면에 생긴 <b>부영물산</b> 아이콘으로 엽니다.</li>
     </ol>
     <p class="note">알림은 iOS 16.4 이상에서, 홈 화면 아이콘으로 열었을 때만 받을 수 있습니다.</p>
   </div>
-  <a class="btn line" id="open">설치하지 않고 바로 열기</a>
-  <p class="note">처음 한 번은 회사 구글 계정(숫자5자리@bycnt.com)으로 로그인해야 합니다.</p>
 </div>
 <script>
   function $(i) { return document.getElementById(i); }
-  $('open').href = PORTAL;
-  if (APP) { $('page').hidden = true; $(ASK ? 'ask' : 'wait').hidden = false; }
-  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) { $('cardIos').hidden = false; $('cardAndroid').hidden = true; }
-  // 카카오톡 등 앱 안 브라우저에서는 설치가 안 되므로 안드로이드는 크롬으로 다시 열기
-  if (!APP && /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua) && /Android/.test(ua)) location.href = 'intent://' + location.href.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
-  var deferred = null, btn = $('install');
-  function done() { btn.hidden = true; $('done').hidden = false; }
-  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.hidden = false; $('andGuide').hidden = true; });
-  btn.onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function (r) { if (r.outcome === 'accepted') done(); deferred = null; }); };
-  addEventListener('appinstalled', done);
+  function show(i, on) { $(i).hidden = on === false; }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* ── 포털과 주고받기: 포털은 '등록된 직원인지'만 알려 줌. 앱은 알림에서 누른 화면·기기 번호만 넘김 ── */
+  var SRC = null, SRCO = '', OK = null, QUE = [], onReady = function () {};
+  addEventListener('message', function (e) {
+    if (!/^https:\/\/[\w-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.by !== 'portal') return;
+    SRC = e.source; SRCO = e.origin; OK = !!e.data.ok; onReady();
+    if (OK) QUE.splice(0).forEach(tell);
+  });
+  function tell(m) { if (!SRC || !OK) return QUE.push(m); m.by = 'open'; try { SRC.postMessage(m, SRCO); } catch (e) { } }
 
   // 알림: 이 기기의 알림 번호를 받아 포털에 넘김 → 포털에서 본인이 [등록]을 눌러야 저장됨
   function getTok() {
     var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
     return Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-messaging.js'), navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })])
-      .then(function (m) { return m[1].getToken(m[1].getMessaging(m[0].initializeApp(BY_PUSH.firebase)), { vapidKey: BY_PUSH.vapidKey, serviceWorkerRegistration: m[2] }); });
+      .then(function (m) { return m[1].getToken(m[1].getMessaging(m[0].initializeApp(BY_PUSH.firebase)), { vapidKey: BY_PUSH.vapidKey, serviceWorkerRegistration: m[2] }); })
+      .then(function (t) { if (t) { ls('by.tok', t); ls('by.tokAt', String(Date.now())); } return t; });
   }
-  function register(ms) {
-    $('ask').hidden = true; $('wait').hidden = false;
-    var late = setTimeout(function () { goPortal(TOK); }, ms);   // 늦어지면 기다리지 않고 포털부터
-    getTok().then(function (t) { clearTimeout(late); if (t) { ls('by.tok', t); ls('by.tokAt', String(Date.now())); } goPortal(t || TOK); }, function (e) { clearTimeout(late); console.warn(e); goPortal(TOK); });
+  function askSheet(done) {
+    show('ask');
+    $('askNo').onclick = function () { ls('by.askAt', String(Date.now())); show('ask', false); done(false); };
+    $('askYes').onclick = function () { Notification.requestPermission().then(function (r) { ls('by.askAt', String(Date.now())); show('ask', false); done(r === 'granted'); }); };
   }
-  if (REG) register(6000);
-  if (ASK) {
-    $('askNo').onclick = function () { ls('by.askAt', String(Date.now())); goPortal(); };
-    $('askYes').onclick = function () {
-      $('askYes').disabled = true;
-      Notification.requestPermission().then(function (r) { ls('by.askAt', String(Date.now())); if (r === 'granted') register(15000); else goPortal(); });
+
+  /* ── ① 앱: 포털을 안에 띄움 ── */
+  var FR = null, T1, T2;
+  function openIn() {
+    clearTimeout(T1); clearTimeout(T2); show('login', false); $('host').className = ''; SRC = null; OK = null;
+    if (FR) FR.remove();
+    FR = document.createElement('iframe'); FR.title = '㈜부영물산 통합 업무';
+    FR.allow = 'camera *; microphone *; geolocation *; clipboard-read *; clipboard-write *; fullscreen *; web-share *';
+    FR.onload = function () { clearTimeout(T1); T1 = setTimeout(needLogin, 9000); };
+    T2 = setTimeout(needLogin, 40000);
+    FR.src = url(PERM === 'granted' ? TOK : ''); $('host').appendChild(FR);
+  }
+  function needLogin() { if (OK === null) show('login'); }
+  function embed() {
+    onReady = function () {
+      clearTimeout(T1); clearTimeout(T2); show('login', false); $('host').className = 'on'; ls('by.fail', '0');
+      if (OK && ASK) { ASK = false; askSheet(function (y) { if (y) getTok().then(function (t) { if (t) tell({ fcm: t }); }).catch(function (e) { console.warn(e); }); }); }
     };
+    openIn();
+    if (REG) getTok().then(function (t) { if (t && t !== TOK) tell({ fcm: t }); }).catch(function (e) { console.warn(e); });   // 기기 번호 확인은 뒤에서 (기다리지 않음)
+    $('goLogin').onclick = function () { ls('by.fail', String((+ls('by.fail') || 0) + 1)); location.href = PORTAL; };
+    $('retry').onclick = openIn;
+    addEventListener('pageshow', function (e) { if (e.persisted && OK === null) openIn(); });   // 로그인하고 돌아왔을 때
+    // 앱이 이미 열려 있을 때 알림을 누르면: 다시 열지 않고 그 문서로 바로 이동
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.go) tell({ go: d.go, id: d.id || '' }); });
   }
+  /* ── ② 아이폰 앱: 알림 확인만 하고 포털로 넘어감 ── */
+  function register(ms) {
+    show('wait'); var late = setTimeout(function () { goPortal(TOK); }, ms);
+    getTok().then(function (t) { clearTimeout(late); goPortal(t || TOK); }, function (e) { clearTimeout(late); console.warn(e); goPortal(TOK); });
+  }
+  /* ── ③ 설치 화면: 포털이 '등록된 직원'이라고 알려 줘야 설치가 열림 ── */
+  var deferred = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (OK) { show('install'); show('andGuide', false); } });
+  addEventListener('appinstalled', function () { show('install', false); show('andGuide', false); show('done'); });
+  function gate() {
+    show('page');
+    // 카카오톡 등 앱 안 브라우저에서는 설치가 안 되므로 안드로이드는 크롬으로 다시 열기
+    if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua)) { if (/Android/.test(ua)) location.href = 'intent://' + location.href.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; else show('iosIn'); }
+    var f = null, t;
+    function ask() { if (OK === null) { show('chkWait', false); show('chkAsk'); } }
+    onReady = function () {
+      clearTimeout(t); show('chkWait', false); show('chkAsk', false); if (f) setTimeout(function () { f.remove(); }, 0);
+      if (!OK) return show('chkNo');
+      show('cardChk', false); canInstall(); show(IOS ? 'cardIos' : 'cardAndroid');
+      if (deferred) { show('install'); show('andGuide', false); }
+    };
+    $('install').onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function () { deferred = null; show('install', false); if ($('done').hidden) show('andGuide'); }); };
+    $('chkGo').onclick = function () { location.href = PORTAL + '?go=install'; };
+    if (window.opener) { try { window.opener.postMessage({ by: 'who' }, '*'); } catch (e) { } t = setTimeout(quick, 3000); } else quick();   // 포털에서 [설치 화면 열기]로 온 경우
+    function quick() {
+      if (OK !== null) return; if (IOS) return ask();   // 아이폰은 앱 안 확인이 막혀 있어 로그인 버튼부터
+      f = document.createElement('iframe'); f.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;border:0;pointer-events:none'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+      f.onload = function () { clearTimeout(t); t = setTimeout(ask, 6000); }; t = setTimeout(ask, 20000); f.src = PORTAL; document.body.appendChild(f);
+    }
+  }
+  if (EMB) embed();
+  else if (!APP) gate();
+  else if (REG) register(6000);
+  else if (ASK) askSheet(function (y) { if (y) register(15000); else goPortal(); });
 </script>
 </body>
 </html>
