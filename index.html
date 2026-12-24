@@ -139,7 +139,9 @@
   /* ── 포털과 주고받기: 포털은 '등록된 직원인지'만 알려 줌. 앱은 알림에서 누른 화면·기기 번호만 넘김 ── */
   var SRC = null, SRCO = '', OK = null, QUE = [], onReady = function () {};
   addEventListener('message', function (e) {
-    if (!/^https:\/\/[\w-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.by !== 'portal') return;
+    if (!/^https:\/\/[\w-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+    if (e.data.by === 'need' && e.data.what === 'push' && OK && e.source === SRC) return wantPush();   // 포털 [알림 설정]에서 켬
+    if (e.data.by !== 'portal') return;
     SRC = e.source; SRCO = e.origin; OK = !!e.data.ok; onReady();
     if (OK) QUE.splice(0).forEach(tell);
   });
@@ -151,6 +153,14 @@
     return Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-messaging.js'), navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })])
       .then(function (m) { return m[1].getToken(m[1].getMessaging(m[0].initializeApp(BY_PUSH.firebase)), { vapidKey: BY_PUSH.vapidKey, serviceWorkerRegistration: m[2] }); })
       .then(function (t) { if (t) { ls('by.tok', t); ls('by.tokAt', String(Date.now())); } return t; });
+  }
+  function wantPush() {
+    var say = function (st) { try { SRC.postMessage({ by: 'push', st: st }, SRCO); } catch (e) { } };
+    if (!PUSH_OK) return say('fail');
+    Notification.requestPermission().then(function (r) {
+      if (r !== 'granted') return say(r === 'denied' ? 'denied' : 'fail');
+      return getTok().then(function (t) { if (t) { PERM = 'granted'; TOK = t; tell({ fcm: t }); } else say('fail'); });
+    }).catch(function (e) { console.warn(e); say('fail'); });
   }
   function askSheet(done) {
     show('ask');

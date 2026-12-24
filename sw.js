@@ -1,5 +1,5 @@
 // 부영물산 앱 서비스워커 — ① 설치용(이 페이지 파일만 기억, 포털 자료는 건드리지 않음) ② 알림 받기
-const C = 'by-app-v7', FILES = ['./', './manifest.webmanifest', './icon-v2-192.png', './badge-96.png', './logo.png', './config.js'];
+const C = 'by-app-v8', FILES = ['./', './manifest.webmanifest', './icon-v2-192.png', './badge-96.png', './logo.png', './config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
