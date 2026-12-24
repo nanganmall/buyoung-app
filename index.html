@@ -36,7 +36,7 @@
   }
   if (ALONE) canInstall();
   var PERM = PUSH_OK ? Notification.permission : 'denied', TOK = ls('by.tok'), TOKNEW = Date.now() - (+ls('by.tokAt') || 0) < 3 * DAY;
-  var ASK = APP && PERM === 'default' && Date.now() - (+ls('by.askAt') || 0) > 7 * DAY, REG = APP && PERM === 'granted' && !(TOK && TOKNEW);
+  var ASK = APP && PERM === 'default' && Date.now() - (+ls('by.askAt') || 0) > 7 * DAY, RENEW = /[?&]renew=1/.test(location.search), REG = APP && PERM === 'granted' && (RENEW || !(TOK && TOKNEW));
   // 안드로이드: 포털을 이 앱 '안'에 띄움(주소창 없음). 아이폰은 애플이 앱 안의 구글 로그인을 막아 예전처럼 포털로 넘어감. 앱 안 로그인이 계속 안 되는 폰도 넘어감
   var EMB = APP && !IOS && !(+ls('by.fail') >= 2);
   if (APP && !EMB && !ASK && !REG) goPortal(PERM === 'granted' ? TOK : '');
@@ -140,7 +140,7 @@
   var SRC = null, SRCO = '', OK = null, QUE = [], onReady = function () {};
   addEventListener('message', function (e) {
     if (!/^https:\/\/[\w-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
-    if (e.data.by === 'need' && e.data.what === 'push' && OK && e.source === SRC) return wantPush();   // 포털 [알림 설정]에서 켬
+    if (e.data.by === 'need' && e.data.what === 'push' && OK && e.source === SRC) return wantPush(!!e.data.renew);   // 포털 [알림 설정]에서 켬 · 끊긴 등록 다시 받기
     if (e.data.by !== 'portal') return;
     SRC = e.source; SRCO = e.origin; OK = !!e.data.ok; onReady();
     if (OK) QUE.splice(0).forEach(tell);
@@ -148,18 +148,20 @@
   function tell(m) { if (!SRC || !OK) return QUE.push(m); m.by = 'open'; try { SRC.postMessage(m, SRCO); } catch (e) { } }
 
   // 알림: 이 기기의 알림 번호를 받아 포털에 넘김 → 포털에서 본인이 [등록]을 눌러야 저장됨
-  function getTok() {
+  // renew: 끊긴 등록을 버리고 새 번호를 받음 (포털이 '이 번호로는 알림이 안 간다'고 알려 줄 때)
+  function getTok(renew) {
     var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
     return Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-messaging.js'), navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })])
+      .then(function (m) { if (!renew) return m; return m[2].pushManager.getSubscription().then(function (s) { return s && s.unsubscribe(); }).catch(function () {}).then(function () { return m; }); })
       .then(function (m) { return m[1].getToken(m[1].getMessaging(m[0].initializeApp(BY_PUSH.firebase)), { vapidKey: BY_PUSH.vapidKey, serviceWorkerRegistration: m[2] }); })
       .then(function (t) { if (t) { ls('by.tok', t); ls('by.tokAt', String(Date.now())); } return t; });
   }
-  function wantPush() {
+  function wantPush(renew) {
     var say = function (st) { try { SRC.postMessage({ by: 'push', st: st }, SRCO); } catch (e) { } };
     if (!PUSH_OK) return say('fail');
     Notification.requestPermission().then(function (r) {
       if (r !== 'granted') return say(r === 'denied' ? 'denied' : 'fail');
-      return getTok().then(function (t) { if (t) { PERM = 'granted'; TOK = t; tell({ fcm: t }); } else say('fail'); });
+      return getTok(renew).then(function (t) { if (t) { PERM = 'granted'; TOK = t; tell({ fcm: t }); } else say('fail'); });
     }).catch(function (e) { console.warn(e); say('fail'); });
   }
   function askSheet(done) {
@@ -186,7 +188,7 @@
       if (OK && ASK) { ASK = false; askSheet(function (y) { if (y) getTok().then(function (t) { if (t) tell({ fcm: t }); }).catch(function (e) { console.warn(e); }); }); }
     };
     openIn();
-    if (REG) getTok().then(function (t) { if (t && t !== TOK) tell({ fcm: t }); }).catch(function (e) { console.warn(e); });   // 기기 번호 확인은 뒤에서 (기다리지 않음)
+    if (PERM === 'granted') getTok(RENEW).then(function (t) { if (t && t !== TOK) tell({ fcm: t }); }).catch(function (e) { console.warn(e); });   // 기기 번호 확인은 뒤에서 (기다리지 않음)
     $('goLogin').onclick = function () { ls('by.fail', String((+ls('by.fail') || 0) + 1)); location.href = PORTAL; };
     $('retry').onclick = openIn;
     addEventListener('pageshow', function (e) { if (e.persisted && OK === null) openIn(); });   // 로그인하고 돌아왔을 때
@@ -196,7 +198,7 @@
   /* ── ② 아이폰 앱: 알림 확인만 하고 포털로 넘어감 ── */
   function register(ms) {
     show('wait'); var late = setTimeout(function () { goPortal(TOK); }, ms);
-    getTok().then(function (t) { clearTimeout(late); goPortal(t || TOK); }, function (e) { clearTimeout(late); console.warn(e); goPortal(TOK); });
+    getTok(RENEW).then(function (t) { clearTimeout(late); goPortal(t || TOK); }, function (e) { clearTimeout(late); console.warn(e); goPortal(TOK); });
   }
   /* ── ③ 설치 화면: 포털이 '등록된 직원'이라고 알려 줘야 설치가 열림 ── */
   var deferred = null;
