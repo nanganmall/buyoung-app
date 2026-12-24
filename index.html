@@ -206,6 +206,9 @@
     };
     $('install').onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function () { deferred = null; show('install', false); if ($('done').hidden) show('andGuide'); }); };
     $('chkGo').onclick = function () { location.href = PORTAL + '?go=install'; };
+    // 포털에서 [설치 화면 열기]로 넘어온 확인 번호(10분만 유효). 새 창끼리 확인이 안 되는 브라우저(일부 아이폰)를 위한 길. 이 번호로는 설치만 열리고 자료는 볼 수 없음
+    var mk = function(m){var h=7,s='by-install-'+m;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return m.toString(36)+'-'+h.toString(36);}, chk = (/[?&]chk=([a-z0-9]+)-[a-z0-9]+(?:&|$)/.exec(location.search) || [])[1], cm = chk ? parseInt(chk, 36) : 0;
+    if (cm && Math.abs(Date.now() / 6e4 - cm) < 11 && location.search.indexOf('chk=' + mk(cm)) >= 0) { try { history.replaceState(null, '', './'); } catch (e) { } OK = true; onReady(); return; }
     if (window.opener) { try { window.opener.postMessage({ by: 'who' }, '*'); } catch (e) { } t = setTimeout(quick, 3000); } else quick();   // 포털에서 [설치 화면 열기]로 온 경우
     function quick() {
       if (OK !== null) return; if (IOS) return ask();   // 아이폰은 앱 안 확인이 막혀 있어 로그인 버튼부터
