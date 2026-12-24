@@ -1,5 +1,5 @@
 // Firebase 웹 설정과 웹 푸시 공개 키 — 앱에 공개로 들어가는 값입니다.
-// 알림을 보내는 비밀 키(서비스 계정 .json)는 이 저장소에 절대 올리지 마세요. 포털 서버의 스크립트 속성 FCM_SA에만 둡니다.
+// 알림은 포털 서버가 회사 계정 권한으로 보냅니다. 서비스 계정 키(.json) 같은 비밀 값은 이 저장소에 올리지 않습니다.
 window.BY_PUSH = {
   firebase: {
     apiKey: "AIzaSyA2rh9D8SLXtMH46EoJfgQwXyJ3DlYl0RE",
