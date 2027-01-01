@@ -3,7 +3,7 @@
    사진은 이 앱이나 휴대폰 사진첩에 남기지 않음. 등록된 직원으로 확인된 포털 화면의 요청만 받음 */
 (function () {
   var FROM = /^https:\/\/[\w-]+-script\.googleusercontent\.com$/, CAN = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-  var to = null, org = '', box = null, vid, st = null, shots = [], n = 0, back = false, busy = false, pushed = false, lamp = false, rd = 0, caps = {}, zm = 2, dz = 1, foc = 0, zv = 0, soft = 0;
+  var to = null, org = '', box = null, vid, st = null, shots = [], n = 0, back = false, busy = false, pushed = false, lamp = false, rd = 0, caps = {}, zm = 2, dz = 1, foc = 0, zv = 0, wide = true, full = false, soft = 0;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function send(m) { m.by = 'cam'; try { to.postMessage(m, org); } catch (e) { } }
   function q(s) { return box.querySelector(s); }
@@ -17,7 +17,7 @@
   var CSS = '.cm{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation}' +
     '.cm button{font:inherit;color:#fff;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.cm button:focus-visible{outline:3px solid #7FB6E3;outline-offset:2px}' +
     '.cm-top{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;min-height:56px}.cm-top b{flex:1;font-size:17px;text-align:center}.cm-top button{min-width:64px;min-height:44px;font-size:15px}.cm-top .lp[hidden]{display:block!important;visibility:hidden}' +
-    '.cm-v{position:relative;flex:1;min-height:0;overflow:hidden;background:#111}.cm-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center}.cm-z{position:absolute;right:12px;top:12px;display:flex;background:rgba(0,0,0,.55);border-radius:22px;padding:2px}.cm-z button{min-width:44px;height:40px;border-radius:20px;font-size:14px}.cm-z button[aria-pressed=true]{background:#fff;color:#171C24;font-weight:700}.cm-p{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border:2px solid #FFD54A;border-radius:10px;pointer-events:none;animation:cmp 1.1s ease-out forwards}@keyframes cmp{0%{transform:scale(1.4);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{opacity:0}}.cm-i{font-size:12px;color:rgba(255,255,255,.65);padding:0 4px}' +
+    '.cm-v{position:relative;flex:1;min-height:0;overflow:hidden;background:#111}.cm-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center}.cm-z{position:absolute;right:12px;top:12px;display:flex;background:rgba(0,0,0,.55);border-radius:22px;padding:2px}.cm-z button{min-width:44px;height:40px;border-radius:20px;font-size:14px}.cm-z button[aria-pressed=true]{background:#fff;color:#171C24;font-weight:700}.cm-o{position:absolute;left:12px;top:12px;min-height:44px;padding:0 14px!important;border-radius:22px;background:rgba(0,0,0,.55)!important;font-size:14px!important}.cm-p{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border:2px solid #FFD54A;border-radius:10px;pointer-events:none;animation:cmp 1.1s ease-out forwards}@keyframes cmp{0%{transform:scale(1.4);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{opacity:0}}.cm-i{font-size:12px;color:rgba(255,255,255,.65);padding:0 4px}' +
     '.cm-g{position:absolute;left:50%;top:50%;width:min(90%,620px);aspect-ratio:9/5;max-height:84%;transform:translate(-50%,-50%);pointer-events:none;border:2px solid rgba(255,255,255,.95);border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.34)}' +
     '.cm-h{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;padding:0 16px;text-shadow:0 1px 3px #000}.cm-f{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.cm-f.on{animation:cmf .22s ease-out}@keyframes cmf{0%{opacity:.85}100%{opacity:0}}' +
     '.cm-s{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;min-height:76px;align-items:center}.cm-s>div{position:relative;flex:none}.cm-s img{display:block;width:86px;height:54px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,.4)}' +
@@ -32,12 +32,13 @@
     shots = []; n = 0; back = false; busy = false; rd = 0; soft = 0;
     box = document.createElement('div'); box.className = 'cm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '명함 연속 촬영');
     box.innerHTML = '<div class="cm-top"><button class="x">닫기</button><b aria-live="polite">명함을 찍어 주세요</b><button class="lp" hidden aria-pressed="false">조명</button></div>' +
-      '<div class="cm-v"><video playsinline muted autoplay></video><div class="cm-g"></div><div class="cm-z" role="group" aria-label="확대"><button data-z="1">1배</button><button data-z="2">2배</button><button data-z="3">3배</button></div><p class="cm-h"></p><div class="cm-f"></div></div>' +
+      '<div class="cm-v"><video playsinline muted autoplay></video><div class="cm-g"></div><div class="cm-z" role="group" aria-label="확대"><button data-z="1">1배</button><button data-z="2">2배</button><button data-z="3">3배</button></div><button class="cm-o"></button><p class="cm-h"></p><div class="cm-f"></div></div>' +
       '<div class="cm-s"><span class="cm-i"></span></div>' +
       '<div class="cm-b"><button class="bk" aria-pressed="false" disabled>뒷면</button><button class="sh" aria-label="찍기" disabled><span></span></button><button class="ok" disabled>다 찍음</button></div>';
     document.body.appendChild(box); vid = q('video');
     q('.x').onclick = function () { finish('close'); }; q('.ok').onclick = function () { finish('done'); }; q('.sh').onclick = shoot;
     q('.bk').onclick = function () { back = !back; paint(); }; q('.lp').onclick = function () { lamp = !lamp; light(); };
+    wide = ls('by.cam.wide') !== '0'; q('.cm-o').onclick = function () { wide = !wide; ls('by.cam.wide', wide ? '1' : '0'); turn(); }; turn();
     zm = +ls('by.cam.zoom') || 2; q('.cm-z').onclick = function (e) { var z = e.target.dataset.z; if (z) { zm = +z; ls('by.cam.zoom', z); zoom(); } }; vid.onresize = info; vid.onclick = function (e) { focus(e.clientX, e.clientY); };
     try { history.pushState({ cam: 1 }, ''); pushed = true; } catch (e) { }
     paint(); start(); q('.sh').focus();
@@ -105,6 +106,17 @@
     for (var y = 0; y < 360; y += 2) for (var x = 1; x < 720; x++) { var i = (y * 720 + x) * 4, a = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, b = d[i - 4] * .3 + d[i - 3] * .59 + d[i - 2] * .11; hist[Math.abs(a - b) | 0]++; lum[a | 0]++; n++; }
     var top = function (A, f) { var t = 0; for (var v = 255; v >= 0; v--) { t += A[v]; if (t >= n * f) return v; } return 0; }; return top(hist, .004) / Math.max(40, top(lum, .05) - top(lum, .995));
   }
+  // 가로로 찍기(기본, 2027-01-01 대표 지시): 자동 회전이 꺼져 있어도 화면을 눕힘. 바로 안 되는 휴대폰은 전체 화면으로 바꾼 뒤 눕힘
+  function turn() {
+    var o = screen.orientation, b = box, m = wide ? 'landscape' : 'portrait'; q('.cm-o').textContent = wide ? '세로로 찍기' : '가로로 찍기';
+    var lock = function () { return o && o.lock ? o.lock(m) : Promise.reject(new Error('lock')); };
+    lock().catch(function () {
+      var d = document.documentElement; if (!d.requestFullscreen) throw new Error('full');
+      return (document.fullscreenElement ? Promise.resolve() : d.requestFullscreen({ navigationUI: 'hide' })).then(function () { if (box !== b) { document.exitFullscreen().catch(function () { }); return; } full = true; return lock(); });
+    }).catch(function (e) { console.warn('turn', e); if (box === b && wide && innerHeight > innerWidth) { var h = q('.cm-h'); h.textContent = '휴대폰의 자동 회전을 켜고 눕히면 가로로 찍을 수 있습니다'; } });
+  }
+  function unturn() { try { screen.orientation.unlock(); } catch (e) { } if (full) { full = false; if (document.fullscreenElement) document.exitFullscreen().catch(function () { }); } }
+  document.addEventListener('fullscreenchange', function () { if (box && full && !document.fullscreenElement && !document.hidden) { full = false; finish('close'); } });   // 전체 화면에서 뒤로 가기 = 닫기
   function stop() { if (st) st.getTracks().forEach(function (t) { t.stop(); }); st = null; }
   function light() { var t = st && st.getVideoTracks()[0]; if (!t) return; put().then(function () { q('.lp').textContent = lamp ? '조명 끔' : '조명'; q('.lp').setAttribute('aria-pressed', lamp); }).catch(function () { lamp = false; }); }
   // 화면에 보이는 부분만 원래 해상도로 떠냄
@@ -135,7 +147,7 @@
     g.forEach(function (x) { shots.splice(shots.indexOf(x), 1); x.el.remove(); send({ t: 'del', n: x.n }); });
     var k = 0; shots.forEach(function (x) { if (!x.back) x.el.querySelector('i').textContent = ++k; }); paint();
   }
-  function finish(t) { if (!box) return; stop(); box.remove(); box = null; send({ t: t, n: front() }); if (pushed) { pushed = false; try { history.back(); } catch (e) { } } }
+  function finish(t) { if (!box) return; stop(); box.remove(); box = null; unturn(); send({ t: t, n: front() }); if (pushed) { pushed = false; try { history.back(); } catch (e) { } } }
   addEventListener('popstate', function () { if (box) { pushed = false; finish('close'); } });      // 휴대폰 뒤로 가기 = 닫기 (찍은 것은 포털에 남음)
   document.addEventListener('visibilitychange', function () { if (!box) return; if (document.hidden) { stop(); q('.sh').disabled = true; } else start(); });
 })();
